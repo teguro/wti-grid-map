@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>WTIグリッドマップ（見せ用）</title>
+    <style>
+      button, [role="button"], select, summary { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#060a14;
+        --panel:#0a101f;
+        --panel-2:#0d1526;
+        --line:#1b2742;
+        --ink:#e8edf7;
+        --ink-dim:#93a1bd;
+        --ink-faint:#5f6f8f;
+        --buy:#ff4d6a;
+        --buy-soft:rgba(255,77,106,.55);
+        --sell:#38b6f6;
+        --sell-soft:rgba(56,182,246,.55);
+        --accent:#f5a83d;
+        --radius:14px;
+      }
+      html,body{ margin:0; padding:0; }
+      body{
+        background:
+          radial-gradient(1100px 480px at 85% -120px, rgba(56,182,246,.08), transparent 60%),
+          radial-gradient(900px 420px at -10% 0%, rgba(255,77,106,.05), transparent 55%),
+          var(--bg);
+        color:var(--ink);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      .wrap{ max-width:1120px; margin:0 auto; padding:20px 16px 48px; }
+
+      /* ---------- intro ---------- */
+      .intro{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 20px; margin:6px 2px 16px; }
+      .intro h1{ font-size:clamp(22px,4.6vw,32px); line-height:1.25; margin:0; font-weight:800; letter-spacing:.01em; }
+      .intro h1 .thin{ color:var(--ink-dim); font-weight:600; }
+      .intro p{ margin:8px 0 0; color:var(--ink-dim); font-size:14px; line-height:1.7; max-width:620px; }
+      .sample-chip{
+        display:inline-flex; align-items:center; gap:8px;
+        border:1px solid rgba(245,168,61,.45); color:#ffd9a0;
+        background:rgba(245,168,61,.08);
+        font-size:12.5px; font-weight:700; letter-spacing:.02em;
+        padding:8px 12px; border-radius:999px; white-space:nowrap;
+      }
+      .sample-chip::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+
+      .spec-chips{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 2px 0; }
+      .spec-chips span{
+        font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        font-size:12.5px; color:var(--ink-dim);
+        border:1px solid var(--line); background:var(--panel);
+        padding:7px 11px; border-radius:8px;
+      }
+      .spec-chips b{ color:var(--ink); font-weight:700; }
+
+      /* ---------- chart card ---------- */
+      .chart-card{
+        margin-top:18px; background:linear-gradient(180deg,var(--panel-2),var(--panel));
+        border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+      }
+      .chart-tools{
+        display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px;
+        padding:12px 14px; border-bottom:1px solid var(--line);
+      }
+      .seg{ display:inline-flex; background:#070d1b; border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+      .seg button{
+        appearance:none; border:0; background:transparent; color:var(--ink-dim);
+        font:inherit; font-size:13.5px; font-weight:700; cursor:pointer;
+        padding:7px 16px; border-radius:7px; min-height:2.25rem;
+      }
+      .seg button[aria-pressed="true"]{ background:#1c2a4a; color:#fff; }
+      .seg button[data-side="buy"][aria-pressed="true"]{ background:rgba(255,77,106,.22); color:#ffb3c0; }
+      .seg button[data-side="sell"][aria-pressed="true"]{ background:rgba(56,182,246,.20); color:#aee2fd; }
+      .toggles{ display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
+      .tgl{
+        appearance:none; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700;
+        color:var(--ink-dim); background:#070d1b; border:1px solid var(--line);
+        border-radius:999px; padding:7px 13px; display:inline-flex; align-items:center; gap:7px;
+      }
+      .tgl .dot{ width:8px; height:8px; border-radius:50%; background:#33415e; }
+      .tgl[aria-pressed="true"]{ color:var(--ink); border-color:#31456f; }
+      .tgl[aria-pressed="true"] .dot{ background:var(--accent); }
+      .tgl[data-t="tp"][aria-pressed="true"] .dot{ background:#e8edf7; }
+
+      .chart-box{ position:relative; }
+      canvas#chart{ display:block; width:100%; height:460px; }
+      @media (max-width:640px){ canvas#chart{ height:340px; } }
+      .hover-price{
+        position:absolute; top:10px; left:12px; pointer-events:none;
+        font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        font-size:12.5px; color:var(--ink-dim);
+        background:rgba(6,10,20,.72); border:1px solid var(--line);
+        padding:5px 9px; border-radius:7px; opacity:0; transition:opacity .15s;
+      }
+      .chart-box:hover .hover-price, .chart-box:focus-within .hover-price{ opacity:1; }
+
+      .legend{
+        display:flex; flex-wrap:wrap; gap:8px 22px; padding:12px 16px 14px;
+        border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-dim);
+      }
+      .legend .item{ display:inline-flex; align-items:center; gap:8px; }
+      .swatch{ width:26px; height:0; border-top:3px solid; border-radius:2px; }
+      .swatch.buy{ border-color:var(--buy); } .swatch.sell{ border-color:var(--sell); }
+      .swatch.tp{ border-top-style:dotted; border-color:#e8edf7; }
+      .swatch.now{ border-top-style:dashed; border-color:var(--accent); }
+
+      /* ---------- explanation ---------- */
+      .cols{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px; }
+      @media (max-width:760px){ .cols{ grid-template-columns:1fr; } }
+      .card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px 16px; }
+      .card h2{ margin:0 0 10px; font-size:16px; font-weight:800; display:flex; align-items:center; gap:9px; }
+      .card h2 .bar{ width:10px; height:10px; border-radius:3px; flex:none; }
+      .card.buy h2 .bar{ background:var(--buy); } .card.sell h2 .bar{ background:var(--sell); }
+      .card p{ margin:0; color:var(--ink-dim); font-size:13.5px; line-height:1.8; }
+      .card p + p{ margin-top:8px; }
+      .card b{ color:var(--ink); }
+
+      .overlap{ margin-top:14px; }
+      .zonebar{ display:flex; height:44px; border-radius:10px; overflow:hidden; border:1px solid var(--line); font-size:12px; font-weight:700; }
+      .zonebar div{ display:flex; align-items:center; justify-content:center; padding:0 8px; text-align:center; line-height:1.35; }
+      .zonebar .z-buy{ flex:0 0 24%; background:rgba(255,77,106,.16); color:#ffb3c0; }
+      .zonebar .z-both{ flex:1; background:linear-gradient(90deg, rgba(255,77,106,.20), rgba(56,182,246,.20)); color:#e8edf7; }
+      .zonebar .z-sell{ flex:0 0 24%; background:rgba(56,182,246,.16); color:#aee2fd; }
+      .zone-scale{ display:flex; justify-content:space-between; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; color:var(--ink-faint); margin-top:6px; }
+
+      table.spec{ width:100%; border-collapse:collapse; margin-top:22px; font-size:13.5px; }
+      table.spec caption{ text-align:left; font-size:16px; font-weight:800; padding:0 2px 10px; }
+      table.spec th, table.spec td{ text-align:left; padding:11px 12px; border-top:1px solid var(--line); vertical-align:top; }
+      table.spec th{ width:34%; color:var(--ink-dim); font-weight:700; white-space:nowrap; }
+      table.spec td{ color:var(--ink); line-height:1.7; }
+      table.spec td .dim{ color:var(--ink-dim); }
+      .spec-wrap{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-top:14px; overflow:hidden; }
+      @media (max-width:560px){
+        table.spec th{ white-space:normal; width:38%; }
+        table.spec th, table.spec td{ padding:10px 8px; }
+      }
+      .foot{ margin-top:20px; color:var(--ink-faint); font-size:12.5px; line-height:1.8; padding:0 2px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="intro">
+        <div>
+          <h1>WTIグリッドマップ <span class="thin">— 両面グリッドの見取り図</span></h1>
+          <p>原油（WTI）に0.50刻みで買いと売りの指値を敷き詰め、上下どちらの動きでも約定と利確を積み重ねる「両面グリッド」の配置図。価格チャートの上にグリッドラインを重ねて、抜けや重なりが一目で分かるようにしたもの。</p>
+        </div>
+        <span class="sample-chip">表示サンプル — 実建玉は含みません</span>
+      </div>
+
+      <div class="spec-chips" aria-label="基本パラメータ">
+        <span>間隔 <b>0.50</b></span>
+        <span>利確（TP） <b>2.00</b></span>
+        <span>買い <b>$100以下</b></span>
+        <span>売り <b>$70以上</b></span>
+        <span>重なり <b>$70 – $100</b></span>
+        <span>現在値（例） <b>$84.48</b></span>
+      </div>
+
+      <section class="chart-card" aria-label="グリッドマップ">
+        <div class="chart-tools">
+          <div class="seg" role="group" aria-label="グリッド表示フィルタ">
+            <button type="button" data-side="both" aria-pressed="true">両方</button>
+            <button type="button" data-side="buy" aria-pressed="false">買いグリ</button>
+            <button type="button" data-side="sell" aria-pressed="false">売りグリ</button>
+          </div>
+          <div class="toggles">
+            <button type="button" class="tgl" data-t="tp" aria-pressed="true"><span class="dot"></span>TPライン</button>
+            <button type="button" class="tgl" data-t="ma" aria-pressed="true"><span class="dot"></span>移動平均</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart" aria-label="WTI価格チャートとグリッドラインのサンプル図"></canvas>
+          <div class="hover-price" id="hoverPrice"></div>
+        </div>
+        <div class="legend">
+          <span class="item"><span class="swatch buy"></span>買いグリッド（指値ライン）</span>
+          <span class="item"><span class="swatch sell"></span>売りグリッド（指値ライン）</span>
+          <span class="item"><span class="swatch tp"></span>TPライン（建値 ±2.00）</span>
+          <span class="item"><span class="swatch now"></span>現在値</span>
+          <span class="item">両方表示では、重なる価格帯だけ左右に描き分け</span>
+        </div>
+      </section>
+
+      <div class="cols">
+        <div class="card buy">
+          <h2><span class="bar"></span>買いグリッド</h2>
+          <p><b>$100以下</b>の全域に、0.50刻みで買いの指値を配置。下限は設けない。価格が下がるほど買いが積み上がり、反発で<b>建値＋2.00</b>のTPに届いた玉から利確していく。</p>
+          <p>未到達の上値ラインは先回りで置かない。価格がそのラインを上抜けてから、指値として武装する。</p>
+        </div>
+        <div class="card sell">
+          <h2><span class="bar"></span>売りグリッド</h2>
+          <p><b>$70以上</b>の全域に、0.50刻みで売りの指値を配置。上限は設けない。価格が上がるほど売りが積み上がり、押し戻しで<b>建値−2.00</b>のTPに届いた玉から利確していく。</p>
+          <p>買いと違い、上方向は先回りの指値がそのまま逆指値にならないため、上側はあらかじめ敷いておける。</p>
+        </div>
+      </div>
+
+      <div class="card overlap">
+        <h2>重なりゾーン $70 – $100（両建て）</h2>
+        <p style="color:var(--ink-dim); font-size:13.5px; line-height:1.8; margin:0 0 12px;">真ん中の帯では買いと売りのラインが同じ価格に重なる。上下どちらへ動いても片側が約定し、戻れば利確する——ボラティリティそのものを回収するのがこの帯の役割。下は買いだけ、上は売りだけの単独ゾーンになる。</p>
+        <div class="zonebar" aria-hidden="true">
+          <div class="z-buy">買いのみ<br>〜 $70</div>
+          <div class="z-both">両建てゾーン $70 – $100</div>
+          <div class="z-sell">$100 〜<br>売りのみ</div>
+        </div>
+        <div class="zone-scale"><span>$65</span><span>$70</span><span>$85</span><span>$100</span><span>$107</span></div>
+      </div>
+
+      <div class="spec-wrap">
+        <table class="spec">
+          <caption>設計パラメータ</caption>
+          <tr><th>グリッド間隔</th><td>0.50 <span class="dim">（全域共通）</span></td></tr>
+          <tr><th>利確幅（TP）</th><td>2.00 <span class="dim">（買い＝建値＋2.00 ／ 売り＝建値−2.00、点線で表示）</span></td></tr>
+          <tr><th>買いグリッド</th><td>$100以下・下限なし</td></tr>
+          <tr><th>売りグリッド</th><td>$70以上・上限なし</td></tr>
+          <tr><th>重なり</th><td>$70 – $100 は両建て前提で両面を運用</td></tr>
+          <tr><th>守り（SD）</th><td>買い・売り合算の含み損が −10万円でライン間引き、−20万円で新規停止、−5万円まで回復で通常復帰</td></tr>
+          <tr><th>攻め（SU）</th><td>実現益が税引後で +25万円積み上がるごとに +1単位（上限3単位）</td></tr>
+          <tr><th>再武装</th><td>利確・約定で空いたラインは、建玉と未約定の監査で抜けを確認してから戻す</td></tr>
+        </table>
+      </div>
+
+      <p class="foot">このページはグリッドマップの見た目と設計を共有するためのサンプル表示です。チャートとライン配置はイメージで、実際の建玉・未約定注文のデータは含まれていません。</p>
+    </div>
+
+    <script>
+      (function(){
+        "use strict";
+        var canvas = document.getElementById('chart');
+        var ctx = canvas.getContext('2d');
+        var hoverEl = document.getElementById('hoverPrice');
+
+        var state = { side:'both', tp:true, ma:true };
+
+        /* ---- synthetic price series (illustration only) ---- */
+        function mulberry(seed){ return function(){ seed|=0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        var rnd = mulberry(20261204);
+        // anchor path the walk drifts between: down, bottom, rally, top, fall, settle
+        var anchors = [95,88,76,68,74,86,97,106,103,92,84,79,86,84.48];
+        var N = 168, candles = [], price = anchors[0];
+        for (var i=0;i<N;i++){
+          var t = i/(N-1) * (anchors.length-1);
+          var a0 = anchors[Math.floor(t)], a1 = anchors[Math.min(anchors.length-1, Math.floor(t)+1)];
+          var target = a0 + (a1-a0)*(t-Math.floor(t));
+          var open = price;
+          var drift = (target-open)*0.09;
+          var close = open + drift + (rnd()-0.5)*2.4;
+          var hi = Math.max(open,close) + rnd()*1.1;
+          var lo = Math.min(open,close) - rnd()*1.1;
+          candles.push({o:open,h:hi,l:lo,c:close});
+          price = close;
+        }
+        // pin last close to the example price
+        var last = candles[N-1]; last.c = 84.48; last.h = Math.max(last.h, 84.9); last.l = Math.min(last.l, 84.0);
+        var NOW = 84.48;
+
+        function sma(period){
+          var out = new Array(N).fill(null), s = 0;
+          for (var i=0;i<N;i++){ s += candles[i].c; if (i>=period) s -= candles[i-period].c; if (i>=period-1) out[i] = s/period; }
+          return out;
+        }
+        var mas = [
+          { data:sma(10), color:'#f5a83d' },
+          { data:sma(25), color:'#2ecc71' },
+          { data:sma(75), color:'#7ec8e3' },
+          { data:sma(150), color:'#c9d4e8' }
+        ];
+
+        var P_MIN = 65, P_MAX = 107.5, AXIS_W = 52;
+
+        function draw(){
+          var w = canvas.clientWidth, h = canvas.clientHeight;
+          var dpr = window.devicePixelRatio || 1;
+          if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){
+            canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+          }
+          ctx.setTransform(dpr,0,0,dpr,0,0);
+          ctx.clearRect(0,0,w,h);
+
+          var plotW = w - AXIS_W, plotH = h;
+          function Y(p){ return plotH - (p - P_MIN) / (P_MAX - P_MIN) * plotH; }
+
+          /* background bands: buy-only / overlap / sell-only */
+          ctx.fillStyle = 'rgba(255,77,106,0.045)';
+          ctx.fillRect(0, Y(70), plotW, plotH - Y(70));
+          ctx.fillStyle = 'rgba(120,140,190,0.05)';
+          ctx.fillRect(0, Y(100), plotW, Y(70) - Y(100));
+          ctx.fillStyle = 'rgba(56,182,246,0.045)';
+          ctx.fillRect(0, 0, plotW, Y(100));
+
+          /* horizontal price grid + labels */
+          ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
+          ctx.textBaseline = 'middle';
+          for (var p = 65; p <= 105; p += 5){
+            var y = Y(p);
+            ctx.strokeStyle = 'rgba(70,90,140,0.20)';
+            ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(plotW,y); ctx.stroke();
+            ctx.fillStyle = '#7d8cab';
+            ctx.fillText(p.toFixed(1), plotW + 8, y);
+          }
+
+          /* ---- grid lines ---- */
+          var showBuy = state.side !== 'sell';
+          var showSell = state.side !== 'buy';
+          ctx.lineWidth = 1;
+          for (var g = 66; g <= 107; g += 0.5){
+            var gy = Y(g);
+            var hasBuy = g <= 100, hasSell = g >= 70;
+            if (state.side === 'both'){
+              if (hasBuy && hasSell){
+                if (showBuy){ ctx.strokeStyle = 'rgba(255,77,106,0.34)'; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(plotW/2,gy); ctx.stroke(); }
+                if (showSell){ ctx.strokeStyle = 'rgba(56,182,246,0.34)'; ctx.beginPath(); ctx.moveTo(plotW/2,gy); ctx.lineTo(plotW,gy); ctx.stroke(); }
+              } else if (hasBuy && showBuy){
+                ctx.strokeStyle = 'rgba(255,77,106,0.30)'; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(plotW,gy); ctx.stroke();
+              } else if (hasSell && showSell){
+                ctx.strokeStyle = 'rgba(56,182,246,0.30)'; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(plotW,gy); ctx.stroke();
+              }
+            } else {
+              if (hasBuy && showBuy){ ctx.strokeStyle = 'rgba(255,77,106,0.36)'; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(plotW,gy); ctx.stroke(); }
+              if (hasSell && showSell){ ctx.strokeStyle = 'rgba(56,182,246,0.36)'; ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(plotW,gy); ctx.stroke(); }
+            }
+          }
+
+          /* ---- TP dotted lines (illustrative band near price) ---- */
+          if (state.tp){
+            ctx.save();
+            ctx.setLineDash([2,4]); ctx.lineWidth = 1.4;
+            for (var e = 79.0; e <= 89.5; e += 0.5){
+              if (showBuy){ /* buy entry e -> TP e+2 */
+                var tpB = e + 2.0; if (tpB >= 81 && tpB <= 91.5){
+                  ctx.strokeStyle = 'rgba(255,120,145,0.55)';
+                  var yb = Y(tpB); ctx.beginPath(); ctx.moveTo(state.side==='both' ? 0 : 0, yb); ctx.lineTo(state.side==='both' ? plotW/2 : plotW, yb); ctx.stroke();
+                }
+              }
+              if (showSell){ /* sell entry e -> TP e-2 */
+                var tpS = e - 2.0; if (tpS >= 77 && tpS <= 89.5){
+                  ctx.strokeStyle = 'rgba(110,205,250,0.55)';
+                  var ys = Y(tpS); ctx.beginPath(); ctx.moveTo(state.side==='both' ? plotW/2 : 0, ys); ctx.lineTo(plotW, ys); ctx.stroke();
+                }
+              }
+            }
+            ctx.restore();
+          }
+
+          /* ---- moving averages ---- */
+          if (state.ma){
+            var stepX = plotW / N;
+            mas.forEach(function(m){
+              ctx.strokeStyle = m.color; ctx.lineWidth = 1.4; ctx.beginPath();
+              var started = false;
+              for (var i=0;i<N;i++){
+                if (m.data[i] === null) continue;
+                var x = (i+0.5)*stepX, y = Y(m.data[i]);
+                if (!started){ ctx.moveTo(x,y); started = true; } else ctx.lineTo(x,y);
+              }
+              ctx.stroke();
+            });
+          }
+
+          /* ---- candles ---- */
+          var step = plotW / N, cw = Math.max(2, step*0.62);
+          for (var i=0;i<N;i++){
+            var c = candles[i], x = (i+0.5)*step;
+            var up = c.c >= c.o;
+            var col = up ? '#ff3355' : '#22b8f0';
+            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+            var yO = Y(c.o), yC = Y(c.c);
+            var top = Math.min(yO,yC), hh = Math.max(1.4, Math.abs(yC-yO));
+            ctx.fillRect(x - cw/2, top, cw, hh);
+          }
+
+          /* ---- current price line + tag ---- */
+          var ny = Y(NOW);
+          ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = '#f5a83d'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(0,ny); ctx.lineTo(plotW,ny); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = '#0a101f'; ctx.strokeStyle = '#f5a83d';
+          var tagY = Math.max(11, Math.min(h-11, ny));
+          roundRect(ctx, plotW+2, tagY-11, AXIS_W-4, 22, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffb85c'; ctx.font = 'bold 11px ui-monospace, Menlo, Consolas, monospace';
+          ctx.fillText('84.48', plotW + 8, tagY);
+
+          /* ---- date labels ---- */
+          ctx.fillStyle = '#5f6f8f'; ctx.font = '11px ui-monospace, Menlo, Consolas, monospace';
+          var dates = ['06/05','07/22','09/06','10/20','12/03'];
+          for (var d=0; d<dates.length; d++){
+            var dx = (d/(dates.length-1)) * (plotW-30);
+            ctx.fillText(dates[d], dx, h-8);
+          }
+
+          /* zone captions */
+          ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = 'rgba(255,179,192,0.75)';
+          ctx.fillText('買いのみ', 10, Y(67.5));
+          ctx.fillStyle = 'rgba(174,226,253,0.75)';
+          ctx.fillText('売りのみ', 10, Y(103.5));
+          ctx.fillStyle = 'rgba(232,237,247,0.6)';
+          ctx.fillText('両建て $70–$100', 10, Y(98.6));
+        }
+
+        function roundRect(c,x,y,w,h,r){
+          c.beginPath();
+          c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r);
+          c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath();
+        }
+
+        /* ---- controls ---- */
+        var segBtns = document.querySelectorAll('.seg button');
+        segBtns.forEach(function(b){
+          b.addEventListener('click', function(){
+            segBtns.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+            b.setAttribute('aria-pressed','true');
+            state.side = b.getAttribute('data-side');
+            draw();
+          });
+        });
+        document.querySelectorAll('.tgl').forEach(function(b){
+          b.addEventListener('click', function(){
+            var on = b.getAttribute('aria-pressed') !== 'true';
+            b.setAttribute('aria-pressed', String(on));
+            state[b.getAttribute('data-t')] = on;
+            draw();
+          });
+        });
+
+        /* ---- hover price readout ---- */
+        canvas.addEventListener('pointermove', function(ev){
+          var r = canvas.getBoundingClientRect();
+          var y = ev.clientY - r.top;
+          var p = P_MAX - (y / r.height) * (P_MAX - P_MIN);
+          if (p >= P_MIN && p <= P_MAX) hoverEl.textContent = '$ ' + p.toFixed(2);
+        });
+        canvas.addEventListener('pointerleave', function(){ hoverEl.textContent = ''; });
+
+        if ('ResizeObserver' in window){ new ResizeObserver(draw).observe(canvas); }
+        window.addEventListener('resize', draw);
+        draw();
+      })();
+    </script>
+  </body>
+</html>
