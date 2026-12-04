@@ -7,39 +7,44 @@
     <link rel="icon" href="data:," />
     <title>WTIグリッドマップ（見せ用）</title>
     <style>
+      /* theme.css (本家) の :root 変数と base ルールをそのまま移植 */
       button, [role="button"], select, summary { min-height: 2rem; }
       * { box-sizing: border-box; }
       :root{
+        color-scheme: dark;
         --bg:#070b16;
         --surface:#0d1322;
-        --chart-bg:#0a0f1e;
         --text:#e2e8f0;
         --dim:#8b98b0;
         --border:#1e293b;
-        --seg-on:#1e293b;
+        --accent:#fb923c;
         --buy:#f43f5e;
         --sell:#38bdf8;
         --gap:#facc15;
         --now:#fb923c;
-        --radius:12px;
       }
       html,body{ margin:0; padding:0; }
       body{
         background:var(--bg);
         color:var(--text);
-        font-family:ui-sans-serif,system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Segoe UI",sans-serif;
-        -webkit-font-smoothing:antialiased;
+        font-family:ui-sans-serif,system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";
       }
-      .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-      .wrap{ max-width:1152px; margin:0 auto; padding:0 12px 40px; }
+      .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; }
+      p,h2,h3{ margin:0; }
+      button{ font:inherit; color:inherit; background:transparent; border:0; padding:0; cursor:pointer; }
+
+      .page{ min-height:100vh; background:var(--bg); color:var(--text); }
+      .wrap{ margin:0 auto; max-width:1152px; padding:0 12px 40px; }
       @media (min-width:640px){ .wrap{ padding:0 16px 40px; } }
 
-      /* ---------- price header (本家と同じ構成) ---------- */
-      .price-head{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 16px; padding-top:16px; }
-      .price-head .kicker{ margin:0; font-size:12px; letter-spacing:.04em; color:var(--dim); }
-      .price-head .price{ margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:36px; font-weight:700; line-height:1.1; }
-      .price-head .chg{ margin-left:12px; font-size:16px; font-weight:500; vertical-align:middle; }
-      .head-right{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+      /* ---------- price header (App.tsx の構成どおり) ---------- */
+      .price-head{ display:flex; flex-wrap:wrap; align-items:flex-end; column-gap:16px; row-gap:8px; padding-top:16px; }
+      .kicker{ font-size:12px; line-height:16px; letter-spacing:.025em; color:var(--dim); }
+      .price{ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; font-size:36px; font-weight:700; line-height:1.25; }
+      .price .chg{ margin-left:12px; vertical-align:middle; font-size:16px; line-height:24px; font-weight:500; }
+      .head-right{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+      .head-right .stamp{ font-size:11px; color:var(--dim); }
+      /* 見せ用で唯一残す注記（本家の更新ボタンの位置） */
       .sample-chip{
         display:inline-flex; align-items:center; gap:8px;
         border:1px solid rgba(251,146,60,.55); color:#ffb85c;
@@ -48,186 +53,139 @@
         padding:8px 13px; border-radius:999px; white-space:nowrap;
       }
       .sample-chip::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--now); flex:none; }
-      .head-right .stamp{ margin:0; font-size:11px; color:var(--dim); }
 
-      /* ---------- parameter chips ---------- */
-      .spec-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-      .spec-chips span{
-        font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-        font-size:12.5px; color:var(--dim);
-        border:1px solid var(--border); background:var(--surface);
-        padding:7px 11px; border-radius:8px;
-      }
-      .spec-chips b{ color:var(--text); font-weight:700; }
+      /* ---------- gap status ---------- */
+      .gap-bar{ margin-top:16px; border-radius:12px; border:1px solid var(--border); background:var(--surface); padding:12px 16px; }
+      .gap-bar.has-gap{ border-color:rgba(202,138,4,.6); background:rgba(66,32,6,.4); }
+      .gap-bar h2{ font-size:14px; line-height:20px; font-weight:700; color:var(--gap); }
+      .gap-bar h2.none{ font-weight:600; color:#34d399; }
+      .gap-list{ margin-top:8px; display:flex; flex-wrap:wrap; column-gap:20px; row-gap:4px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; font-size:14px; line-height:20px; }
+      .gap-bar .counts{ margin-top:6px; font-size:12px; line-height:16px; color:var(--dim); }
 
-      /* ---------- gap status (本家と同じバー) ---------- */
-      .gap-bar{
-        margin-top:16px; border-radius:var(--radius); padding:12px 16px;
-        border:1px solid rgba(202,138,4,.6); background:rgba(66,32,6,.4);
-      }
-      .gap-bar h2{ margin:0; font-size:14px; font-weight:700; color:var(--gap); }
-      .gap-bar .gap-list{ margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 20px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:14px; }
-      .gap-bar .counts{ margin:6px 0 0; font-size:12px; color:var(--dim); line-height:1.7; }
-
-      /* ---------- controls (本家と同じ並び) ---------- */
+      /* ---------- controls ---------- */
       .controls{ margin-top:16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-      .seg{ display:inline-flex; overflow:hidden; border:1px solid var(--border); border-radius:8px; }
+      .seg{ display:flex; overflow:hidden; border-radius:8px; border:1px solid var(--border); }
       .seg button{
-        appearance:none; border:0; background:transparent; color:var(--dim);
-        font:inherit; font-size:12px; font-weight:500; cursor:pointer;
-        padding:6px 12px; display:inline-flex; align-items:center;
-      }
-      .seg button.on{ background:var(--seg-on); color:var(--text); }
-      .seg button .dot{ width:8px; height:8px; border-radius:50%; margin-right:6px; flex:none; }
-      .tgl{
-        appearance:none; cursor:pointer; font:inherit; font-size:12px; font-weight:500;
-        border:1px solid var(--border); border-radius:999px; padding:4px 12px;
+        padding:6px 12px; font-size:12px; line-height:16px; font-weight:500; color:var(--dim);
         display:inline-flex; align-items:center;
-        background:var(--seg-on); color:var(--text);
       }
-      .tgl .dot{ width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--c,#e2e8f0); flex:none; }
+      .seg button.on{ background:#1e293b; color:var(--text); }
+      .seg .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; flex:none; }
+      .tgl{
+        border:1px solid var(--border); border-radius:999px; padding:4px 12px;
+        font-size:12px; line-height:16px; font-weight:500;
+        background:#1e293b; color:var(--text);
+        display:inline-flex; align-items:center;
+        transition:background-color .15s ease, color .15s ease, opacity .15s ease;
+      }
+      .tgl .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:var(--c,#e2e8f0); flex:none; }
       .tgl.off{ background:transparent; color:var(--dim); opacity:.6; }
       .tgl.off .dot{ background:#475569; }
-      .legend-inline{ margin:0 0 0 auto; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--dim); }
-      @media (max-width:639px){ .legend-inline{ display:none; } }
+      .legend-inline{ margin:0 0 0 auto; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; font-size:11px; color:var(--dim); display:none; }
+      @media (min-width:640px){ .legend-inline{ display:block; } }
 
       /* ---------- OHLC readout ---------- */
-      .readout{ margin:8px 0 0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--dim); min-height:18px; }
+      .readout{ margin-top:8px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; font-size:12px; line-height:16px; color:var(--dim); }
       .readout .d{ color:var(--text); }
 
-      /* ---------- chart container (メイン + MACD + RSI) ---------- */
-      .chart-box{
-        margin-top:4px; overflow:hidden; border:1px solid var(--border);
-        border-radius:var(--radius); background:var(--chart-bg);
-      }
-      .chart-box canvas{ display:block; width:100%; }
+      /* ---------- charts ---------- */
+      .chart-box{ margin-top:4px; overflow:hidden; border-radius:12px; border:1px solid var(--border); background:#0a0f1e; }
+      .chart-box svg{ display:block; width:100%; }
+      #mainChart{ touch-action:pan-y; user-select:none; -webkit-user-select:none; }
       .sub-panel{ border-top:1px solid var(--border); }
+      .sub-panel svg{ user-select:none; -webkit-user-select:none; }
 
-      /* ---------- positions (本家と同じ2カラム表) ---------- */
+      /* ---------- positions ---------- */
       .pos-grid{ margin-top:20px; display:grid; gap:16px; }
       @media (min-width:640px){ .pos-grid{ grid-template-columns:1fr 1fr; } }
-      .pos-card{ border:1px solid var(--border); background:var(--surface); border-radius:var(--radius); padding:16px 20px; }
-      .pos-card h3{ margin:0; font-size:14px; font-weight:600; }
-      .pos-card h3.buy{ color:var(--buy); } .pos-card h3.sell{ color:var(--sell); }
-      table.pos{ width:100%; border-collapse:collapse; margin-top:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+      .pos-card{ border:1px solid var(--border); background:var(--surface); border-radius:12px; padding:16px 20px; }
+      .pos-card h3{ font-size:14px; line-height:20px; font-weight:600; }
+      table.pos{ width:100%; border-collapse:collapse; margin-top:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; }
       table.pos th, table.pos td{ text-align:left; }
-      table.pos thead th{ font-size:12px; font-weight:500; color:var(--dim); padding:0 24px 8px 0; }
+      table.pos thead th{ font-size:12px; line-height:16px; font-weight:500; color:var(--dim); padding:0 24px 8px 0; }
       table.pos thead th:last-child{ padding-right:0; }
-      table.pos tbody td{ border-top:1px solid var(--border); padding:10px 24px 10px 0; }
+      table.pos tbody td{ border-top:1px solid var(--border); padding:10px 24px 10px 0; font-size:16px; line-height:24px; }
       table.pos tbody td:last-child{ padding-right:0; }
-      table.pos td.entry{ font-size:16px; font-weight:600; }
-      table.pos td.tp{ font-size:16px; }
-      table.pos td.note{ font-size:14px; color:var(--dim); font-family:ui-sans-serif,system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; }
+      table.pos td.entry{ font-weight:600; }
+      table.pos td.note{ font-size:14px; line-height:20px; color:var(--dim); }
+      .pos-empty{ margin-top:8px; font-size:14px; line-height:20px; color:var(--dim); }
 
-      .foot{ margin-top:24px; font-size:11px; line-height:1.8; color:var(--dim); }
+      .foot{ margin-top:24px; font-size:11px; line-height:1.625; color:var(--dim); }
     </style>
   </head>
   <body>
-    <div class="wrap">
+    <div class="page">
+      <main class="wrap">
 
-      <!-- price header -->
-      <div class="price-head">
-        <div>
-          <p class="kicker">WTI原油先物（CL=F）日足</p>
-          <p class="price">84.48<span class="chg" style="color:var(--sell)">-2.51</span></p>
+        <!-- price header（本家 App.tsx と同じ構成。右側は更新ボタンの代わりにサンプル注記） -->
+        <div class="price-head">
+          <div>
+            <p class="kicker">WTI原油先物（CL=F）日足</p>
+            <p class="price" id="priceEl"></p>
+          </div>
+          <div class="head-right">
+            <span class="sample-chip">サンプル表示 — 実建玉は含みません</span>
+            <p class="stamp">サンプル表示：2026-12-03 終値 84.48（例）</p>
+          </div>
         </div>
-        <div class="head-right">
-          <span class="sample-chip">サンプル表示 — 実建玉は含みません</span>
-          <p class="stamp">サンプル表示：2026-12-03 終値 84.48（例）</p>
+
+        <!-- gap status -->
+        <section class="gap-bar" id="gapBar" aria-label="グリッドの抜け"></section>
+
+        <!-- controls -->
+        <div class="controls">
+          <div class="seg" role="group" aria-label="表示期間">
+            <button type="button" data-range="63" aria-pressed="false">3ヶ月</button>
+            <button type="button" data-range="126" class="on" aria-pressed="true">6ヶ月</button>
+            <button type="button" data-range="252" aria-pressed="false">1年</button>
+          </div>
+          <div class="seg" role="group" aria-label="グリッドの表示対象">
+            <button type="button" data-side="both" class="on" aria-pressed="true" aria-label="両方を表示">両方</button>
+            <button type="button" data-side="buy" aria-pressed="false" aria-label="買いグリを表示"><span class="dot" style="background:#f43f5e"></span>買いグリ</button>
+            <button type="button" data-side="sell" aria-pressed="false" aria-label="売りグリを表示"><span class="dot" style="background:#38bdf8"></span>売りグリ</button>
+          </div>
+          <button type="button" class="tgl" data-t="grid" role="switch" aria-checked="true" aria-label="グリッド"><span class="dot" style="--c:#facc15"></span>グリッド</button>
+          <button type="button" class="tgl" data-t="tp" role="switch" aria-checked="true" aria-label="TP決済"><span class="dot"></span>TP決済</button>
+          <button type="button" class="tgl" data-t="ma" role="switch" aria-checked="true" aria-label="テクニカル"><span class="dot"></span>テクニカル</button>
+          <p class="legend-inline" id="legendInline"></p>
         </div>
-      </div>
 
-      <div class="spec-chips" aria-label="基本パラメータ">
-        <span>間隔 <b>0.50</b></span>
-        <span>利確（TP） <b>2.00</b></span>
-        <span>買い <b>$100以下</b></span>
-        <span>売り <b>$70以上</b></span>
-        <span>重なり <b>$70 – $100</b></span>
-        <span>現在値（例） <b>$84.48</b></span>
-      </div>
+        <!-- OHLC readout -->
+        <p class="readout" id="readout" aria-live="off"></p>
 
-      <!-- gap status -->
-      <section class="gap-bar" aria-label="グリッドの抜け">
-        <h2>抜け 1件 — 建玉も未約定もないライン</h2>
-        <div class="gap-list">
-          <p style="margin:0"><span style="color:var(--buy)">買い：</span>82.00</p>
+        <!-- charts -->
+        <div class="chart-box">
+          <svg id="mainChart" viewBox="0 0 1000 470" role="img" aria-label="WTI日足チャート（グリッドライン重ね表示）"></svg>
+          <div class="sub-panel"><svg id="macdChart" viewBox="0 0 1000 128" role="img" aria-label="MACDパネル"></svg></div>
+          <div class="sub-panel"><svg id="rsiChart" viewBox="0 0 1000 104" role="img" aria-label="RSIパネル"></svg></div>
         </div>
-        <p class="counts">買い建玉 4本／売り建玉 3本／買い未約定 35本／売り未約定 48本 ・ 状態は サンプル（例）時点</p>
-      </section>
 
-      <!-- controls -->
-      <div class="controls">
-        <div class="seg" role="group" aria-label="表示期間">
-          <button type="button" data-range="63" aria-pressed="false">3ヶ月</button>
-          <button type="button" data-range="126" class="on" aria-pressed="true">6ヶ月</button>
-          <button type="button" data-range="252" aria-pressed="false">1年</button>
-        </div>
-        <div class="seg" role="group" aria-label="グリッドの表示対象">
-          <button type="button" data-side="both" class="on" aria-pressed="true">両方</button>
-          <button type="button" data-side="buy" aria-pressed="false"><span class="dot" style="background:var(--buy)"></span>買いグリ</button>
-          <button type="button" data-side="sell" aria-pressed="false"><span class="dot" style="background:var(--sell)"></span>売りグリ</button>
-        </div>
-        <button type="button" class="tgl" data-t="grid" role="switch" aria-checked="true"><span class="dot" style="--c:#facc15"></span>グリッド</button>
-        <button type="button" class="tgl" data-t="tp" role="switch" aria-checked="true"><span class="dot"></span>TP決済</button>
-        <button type="button" class="tgl" data-t="ma" role="switch" aria-checked="true"><span class="dot"></span>テクニカル</button>
-        <p class="legend-inline" id="legendInline"></p>
-      </div>
+        <!-- positions -->
+        <section class="pos-grid" id="posGrid" aria-label="建玉の内訳"></section>
 
-      <p class="readout" id="readout" aria-live="off"></p>
-
-      <!-- charts -->
-      <div class="chart-box">
-        <canvas id="mainChart" role="img" aria-label="WTI日足チャート（グリッドライン重ね表示・サンプル）"></canvas>
-        <div class="sub-panel"><canvas id="macdChart" role="img" aria-label="MACDパネル（サンプル）"></canvas></div>
-        <div class="sub-panel"><canvas id="rsiChart" role="img" aria-label="RSIパネル（サンプル）"></canvas></div>
-      </div>
-
-      <!-- positions -->
-      <section class="pos-grid" aria-label="建玉の内訳">
-        <div class="pos-card">
-          <h3 class="buy">買い建玉（4本）</h3>
-          <table class="pos">
-            <thead><tr><th>建値</th><th>TP決済</th><th>備考</th></tr></thead>
-            <tbody>
-              <tr><td class="entry">84.50</td><td class="tp">86.50</td><td class="note"></td></tr>
-              <tr><td class="entry">86.00</td><td class="tp">88.00</td><td class="note"></td></tr>
-              <tr><td class="entry">87.00</td><td class="tp">89.00</td><td class="note"></td></tr>
-              <tr><td class="entry">88.00</td><td class="tp">90.00</td><td class="note"></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="pos-card">
-          <h3 class="sell">売り建玉（3本）</h3>
-          <table class="pos">
-            <thead><tr><th>建値</th><th>TP決済</th><th>備考</th></tr></thead>
-            <tbody>
-              <tr><td class="entry">83.50</td><td class="tp">81.50</td><td class="note"></td></tr>
-              <tr><td class="entry">84.00</td><td class="tp">82.00</td><td class="note"></td></tr>
-              <tr><td class="entry">85.50</td><td class="tp">83.50</td><td class="note"></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <p class="foot">このページは見せ用のサンプル表示です。チャート・建玉・未約定ラインはすべて例示で、実際の建玉・未約定注文のデータは含まれていません。</p>
+        <p class="foot">価格はYahoo FinanceのCL=F（NYMEX先物）日足です。SBI店頭CFDのレートとは数十セントずれる場合があります。グリッドの状態は報告書照合・未約定監査のたびにむぎが更新します。</p>
+      </main>
     </div>
 
     <script>
       (function(){
         "use strict";
 
-        var BUY_C = '#f43f5e', SELL_C = '#38bdf8', GAP_C = '#facc15', NOW_C = '#fb923c';
-        var MONO = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-        var NOW = 84.48;
+        /* =====================================================================
+           本家クライアントコードの移植（client/src/indicators.ts, grid.ts,
+           charts.tsx, App.tsx）。差し替えはデータ供給元だけ：
+           価格バーとグリッド状態を下のサンプルデータに置き換えている。
+           ===================================================================== */
 
-        var ui = { range:126, side:'both', grid:true, tp:true, ma:true, hover:null };
+        var BUY_COLOR = "#f43f5e", SELL_COLOR = "#38bdf8", GAP_COLOR = "#facc15", NOW_COLOR = "#fb923c";
+        var MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
-        /* ================= synthetic price series (sample only) ================= */
+        /* ---------------- sample data (data-level replacement) ---------------- */
+        // 価格バー：従来の見せ用サンプル系列（同じジェネレータ・同じ最終バー固定）
         function mulberry(seed){ return function(){ seed|=0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         var rnd = mulberry(20261204);
         var anchors = [95,88,76,68,74,86,97,106,103,92,84,79,86,84.48];
         var N = 280, bars = [], price = anchors[0];
-        // business-day dates ending 2026-12-03
         var dates = [], dd = new Date(2026,11,3);
         function dstr(d){ function p(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
         while (dates.length < N){ var dw = dd.getDay(); if (dw!==0 && dw!==6) dates.unshift(dstr(dd)); dd.setDate(dd.getDate()-1); }
@@ -239,17 +197,40 @@
           var close = open + (target-open)*0.09 + (rnd()-0.5)*2.4;
           var hi = Math.max(open,close) + rnd()*1.1;
           var lo = Math.min(open,close) - rnd()*1.1;
-          bars.push({ date:dates[i], o:open, h:hi, l:lo, c:close });
+          bars.push({ date:dates[i], open:open, high:hi, low:lo, close:close });
           price = close;
         }
-        // pin the last two bars to the example values shown in the header
-        var pb = bars[N-2]; pb.c = 86.99; pb.h = Math.max(pb.h, 87.4); pb.l = Math.min(pb.l, 86.2);
-        bars[N-1] = { date:dates[N-1], o:84.39, h:84.58, l:84.27, c:84.48 };
+        var pb = bars[N-2]; pb.close = 86.99; pb.high = Math.max(pb.high, 87.4); pb.low = Math.min(pb.low, 86.2);
+        bars[N-1] = { date:dates[N-1], open:84.39, high:84.58, low:84.27, close:84.48 };
 
-        /* ================= indicators (same definitions as the live map) ================= */
+        // グリッド状態：サンプル（抜けは買い 82.00 の1か所のみ）
+        function spanPending(loP, hiP, exclude){
+          var out = [];
+          for (var p = loP; p <= hiP + 1e-9; p += 0.5){
+            var v = Math.round(p*100)/100;
+            if (exclude.indexOf(v) < 0) out.push(v);
+          }
+          return out;
+        }
+        function pos(e){ return { entry:e, line:e, note:null }; }
+        var STATE = {
+          buyPositions:  [84.50, 86.00, 87.00, 88.00].map(pos),
+          sellPositions: [83.50, 84.00, 85.50].map(pos),
+          buyPending:  spanPending(70, 89.5, [84.50, 86.00, 87.00, 88.00, 82.00]), // 35
+          sellPending: spanPending(80, 105, [83.50, 84.00, 85.50]),                 // 48
+          note: "サンプル",
+          updatedAt: "2026-12-03T07:30:00+09:00"
+        };
+        var LATEST_PRICE = 84.48;
+
+        /* ---------------- indicators.ts ---------------- */
         function sma(values, period){
           var out = new Array(values.length).fill(null), sum = 0;
-          for (var i=0;i<values.length;i++){ sum += values[i]; if (i>=period) sum -= values[i-period]; if (i>=period-1) out[i] = sum/period; }
+          for (var i=0;i<values.length;i++){
+            sum += values[i];
+            if (i>=period) sum -= values[i-period];
+            if (i>=period-1) out[i] = sum/period;
+          }
           return out;
         }
         function ema(values, period){
@@ -272,7 +253,7 @@
             se.forEach(function(v,j){ if (v!=null) signal[idx[j]] = v; });
           }
           var hist = values.map(function(_,i){ return (line[i]!=null && signal[i]!=null) ? line[i]-signal[i] : null; });
-          return { line:line, signal:signal, hist:hist };
+          return { macd:line, signal:signal, hist:hist };
         }
         function rsiCalc(values, period){
           period = period || 14;
@@ -291,81 +272,57 @@
           }
           return out;
         }
-        var closes = bars.map(function(b){ return b.c; });
-        var IND = {
-          sma200: sma(closes,200),
-          ema12: ema(closes,12),
-          ema26: ema(closes,26),
-          ema120: ema(closes,120),
-          macd: macdCalc(closes),
-          rsi: rsiCalc(closes,14)
-        };
-
-        /* ================= sample grid state =================
-           Built the same way the live map builds its lines: every 0.50 line
-           in a side's covered span is a position or a pending order, except
-           one hole. The buy span (70.00–89.50) misses only 82.00, and the
-           sell span (80.00–105.00) covers 82.00 with a pending order, so the
-           whole book has exactly one gap: buy 82.00. Position prices are not
-           drawn; positions contribute only their TP dotted lines. */
-        var buyPos  = [84.50, 86.00, 87.00, 88.00];
-        var sellPos = [83.50, 84.00, 85.50];
-        var GAP_PRICE = 82.00;
-        function spanPending(loP, hiP, exclude){
-          var out = [];
-          for (var p = loP; p <= hiP + 1e-9; p += 0.5){
-            var v = Math.round(p*100)/100;
-            if (exclude.indexOf(v) < 0) out.push(v);
+        function seriesPath(series, startIdx, x, y){
+          var d = "", pen = false;
+          for (var j=0;j<series.length;j++){
+            var v = series[startIdx+j];
+            if (v == null){ pen = false; continue; }
+            d += pen ? "L"+x(j).toFixed(1)+","+y(v).toFixed(1) : "M"+x(j).toFixed(1)+","+y(v).toFixed(1);
+            pen = true;
           }
+          return d;
+        }
+
+        /* ---------------- grid.ts ---------------- */
+        var BUY_MIN = 60, BUY_MAX = 100, SELL_MIN = 70, SELL_MAX = 110, TP_DISTANCE = 2.0;
+        function key(p){ return Math.round(p*2); }
+        function fmtPrice(p){ return p.toLocaleString("en-US",{ minimumFractionDigits:2, maximumFractionDigits:2 }); }
+        function buildGridLines(state){
+          function toSet(arr){ var s = new Set(); arr.forEach(function(v){ s.add(v); }); return s; }
+          var buyPos  = toSet(state.buyPositions.map(function(p){ return p.line != null ? key(p.line) : -1; }));
+          var sellPos = toSet(state.sellPositions.map(function(p){ return p.line != null ? key(p.line) : -1; }));
+          var buyPend  = toSet(state.buyPending.map(key));
+          var sellPend = toSet(state.sellPending.map(key));
+          function status(price, inZone, posSet, pendSet){
+            if (!inZone) return null;
+            var k = key(price);
+            if (posSet.has(k)) return "position";
+            if (pendSet.has(k)) return "pending";
+            var covered = Array.from(posSet).concat(Array.from(pendSet)).filter(function(v){ return v >= 0; });
+            if (covered.length === 0) return "unarmed";
+            var lo = Math.min.apply(null, covered), hi = Math.max.apply(null, covered);
+            return (k >= lo && k <= hi) ? "gap" : "unarmed";
+          }
+          var lines = [];
+          for (var k = key(BUY_MIN); k <= key(SELL_MAX); k++){
+            var price = k/2;
+            lines.push({
+              price: price,
+              buy:  status(price, price >= BUY_MIN && price <= BUY_MAX, buyPos, buyPend),
+              sell: status(price, price >= SELL_MIN && price <= SELL_MAX, sellPos, sellPend)
+            });
+          }
+          return lines;
+        }
+        function buildTpLines(state){
+          var out = [];
+          state.buyPositions.forEach(function(p){ out.push({ price:p.entry + TP_DISTANCE, side:"buy", entry:p.entry }); });
+          state.sellPositions.forEach(function(p){ out.push({ price:p.entry - TP_DISTANCE, side:"sell", entry:p.entry }); });
           return out;
         }
-        var buyPend  = spanPending(70, 89.5, buyPos.concat([GAP_PRICE])); // 35
-        var sellPend = spanPending(80, 105, sellPos);                     // 48
 
-        function key(p){ return Math.round(p*2); }
-        function setOf(arr){ var s = {}; arr.forEach(function(p){ s[key(p)] = true; }); return s; }
-        var buyPosSet = setOf(buyPos), sellPosSet = setOf(sellPos);
-        var buyPendSet = setOf(buyPend), sellPendSet = setOf(sellPend);
-        function coveredSpan(posSet, pendSet){
-          var ks = Object.keys(posSet).concat(Object.keys(pendSet)).map(Number);
-          return [Math.min.apply(null,ks), Math.max.apply(null,ks)];
-        }
-        var buySpan = coveredSpan(buyPosSet, buyPendSet);
-        var sellSpan = coveredSpan(sellPosSet, sellPendSet);
-        function statusFor(p, inZone, posSet, pendSet, span){
-          if (!inZone) return null;
-          var k = key(p);
-          if (posSet[k]) return 'position';
-          if (pendSet[k]) return 'pending';
-          return (k >= span[0] && k <= span[1]) ? 'gap' : 'unarmed';
-        }
-        var gridLines = [];
-        for (var k2 = key(60); k2 <= key(110); k2++){
-          var pr = k2/2;
-          gridLines.push({
-            price: pr,
-            buy:  statusFor(pr, pr>=60 && pr<=100, buyPosSet, buyPendSet, buySpan),
-            sell: statusFor(pr, pr>=70 && pr<=110, sellPosSet, sellPendSet, sellSpan)
-          });
-        }
-        var tpLines = [];
-        buyPos.forEach(function(e){ tpLines.push({ price:e+2.0, side:'buy' }); });
-        sellPos.forEach(function(e){ tpLines.push({ price:e-2.0, side:'sell' }); });
-
-        /* ================= chart geometry (mirrors the live map) ================= */
+        /* ---------------- charts.tsx ---------------- */
         var W = 1000, AXIS_W = 66, PLOT_L = 6, PLOT_R = W - AXIS_W, PLOT_W = PLOT_R - PLOT_L;
-        var mainCv = document.getElementById('mainChart');
-        var macdCv = document.getElementById('macdChart');
-        var rsiCv  = document.getElementById('rsiChart');
-
-        function fit(cv, H){
-          var w = cv.clientWidth, h = w * H / W, dpr = window.devicePixelRatio || 1;
-          cv.style.height = h + 'px';
-          cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
-          var ctx = cv.getContext('2d');
-          ctx.setTransform(cv.width/W, 0, 0, cv.height/H, 0, 0);
-          return ctx;
-        }
         function niceTicks(min, max, count){
           var span = max - min; if (span <= 0) return [min];
           var rawStep = span/count;
@@ -376,295 +333,346 @@
           for (var v = start; v <= max; v += step) ticks.push(Number(v.toFixed(4)));
           return ticks;
         }
-        function drawSeries(ctx, series, xFn, yFn){
-          ctx.beginPath(); var pen = false;
-          for (var j=0;j<series.length;j++){
-            var v = series[j];
-            if (v == null){ pen = false; continue; }
-            var x = xFn(j), y = yFn(v);
-            if (!pen){ ctx.moveTo(x,y); pen = true; } else ctx.lineTo(x,y);
-          }
-          ctx.stroke();
-        }
         function lastVal(arr){ for (var i=arr.length-1;i>=0;i--){ if (arr[i]!=null) return arr[i]; } return null; }
-        function fmt(p){ return p.toLocaleString('en-US',{ minimumFractionDigits:2, maximumFractionDigits:2 }); }
+        function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
-        function visible(){
-          var start = Math.max(0, bars.length - ui.range);
-          return {
-            start: start,
-            bars: bars.slice(start),
-            sma200: IND.sma200.slice(start),
-            ema12: IND.ema12.slice(start),
-            ema26: IND.ema26.slice(start),
-            ema120: IND.ema120.slice(start),
-            macd: IND.macd.line.slice(start),
-            signal: IND.macd.signal.slice(start),
-            hist: IND.macd.hist.slice(start),
-            rsi: IND.rsi.slice(start)
-          };
-        }
-
-        /* ================= main chart ================= */
         var MAIN_H = 470, MAIN_TOP = 26, MAIN_BOTTOM = MAIN_H - 20;
-        function drawMain(){
-          var vis = visible(), vb = vis.bars;
-          var ctx = fit(mainCv, MAIN_H);
-          ctx.clearRect(0,0,W,MAIN_H);
-          var lo = Math.min.apply(null, vb.map(function(b){ return b.l; }));
-          var hi = Math.max.apply(null, vb.map(function(b){ return b.h; }));
-          lo = Math.min(lo, NOW); hi = Math.max(hi, NOW);
+        function renderMain(vis, gridLines, tpLines, currentPrice){
+          var vb = vis.bars;
+          if (vb.length === 0) return "";
+          var lo = Math.min.apply(null, vb.map(function(b){ return b.low; }));
+          var hi = Math.max.apply(null, vb.map(function(b){ return b.high; }));
+          if (currentPrice != null){ lo = Math.min(lo, currentPrice); hi = Math.max(hi, currentPrice); }
           var pad = (hi-lo)*0.05 || 1; lo -= pad; hi += pad;
           function Y(v){ return MAIN_TOP + ((hi-v)/(hi-lo)) * (MAIN_BOTTOM-MAIN_TOP); }
           var stepX = PLOT_W / vb.length;
           function XC(i){ return PLOT_L + stepX*(i+0.5); }
           var bodyW = Math.max(1.5, stepX*0.62);
           var midX = PLOT_L + PLOT_W*0.55;
-          var showBuy = ui.side !== 'sell', showSell = ui.side !== 'buy';
+          var showBuy = ui.side !== "sell", showSell = ui.side !== "buy";
+          var s = "";
 
-          /* price grid + axis */
-          ctx.font = MONO; ctx.textBaseline = 'alphabetic';
+          // price grid + axis
           niceTicks(lo, hi, 7).forEach(function(t){
             var y = Y(t);
-            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 0.6; ctx.setLineDash([3,4]);
-            ctx.beginPath(); ctx.moveTo(PLOT_L,y); ctx.lineTo(PLOT_R,y); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#8b98b0'; ctx.fillText(t.toFixed(1), PLOT_R+6, y+3.5);
+            s += '<line x1="'+PLOT_L+'" x2="'+PLOT_R+'" y1="'+y+'" y2="'+y+'" stroke="#1e293b" stroke-width="0.6" stroke-dasharray="3 4"/>';
+            s += '<text x="'+(PLOT_R+6)+'" y="'+(y+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">'+t.toFixed(1)+'</text>';
           });
 
-          /* TP lines (thin dotted, subdued) */
+          // TP exit lines (thin dotted, subdued)
           if (ui.tp){
-            ctx.save(); ctx.setLineDash([1.5,4]); ctx.lineWidth = 1; ctx.globalAlpha = 0.45;
             tpLines.forEach(function(t){
               if (t.price < lo || t.price > hi) return;
-              if (t.side === 'buy' ? !showBuy : !showSell) return;
-              ctx.strokeStyle = t.side === 'buy' ? BUY_C : SELL_C;
-              ctx.beginPath(); ctx.moveTo(PLOT_L, Y(t.price)); ctx.lineTo(PLOT_R, Y(t.price)); ctx.stroke();
+              if (t.side === "buy" ? !showBuy : !showSell) return;
+              s += '<line x1="'+PLOT_L+'" x2="'+PLOT_R+'" y1="'+Y(t.price)+'" y2="'+Y(t.price)+'" stroke="'+(t.side==="buy"?BUY_COLOR:SELL_COLOR)+'" stroke-width="1" stroke-dasharray="1.5 4" opacity="0.45"/>';
             });
-            ctx.restore();
           }
 
-          /* grid lines: pending (opacity .3) and gaps (yellow, 2.4) only.
-             Position and unarmed lines are not drawn. When both sides render
-             at one price the line splits at 55%; a single side spans full width. */
+          // grid lines
           if (ui.grid){
             gridLines.forEach(function(l){
               if (l.price < lo || l.price > hi) return;
-              var yy = Y(l.price);
-              var buyDraw = showBuy && (l.buy === 'pending' || l.buy === 'gap');
-              var sellDraw = showSell && (l.sell === 'pending' || l.sell === 'gap');
-              function seg(side, status, x1, x2){
-                if (status === 'gap'){ ctx.strokeStyle = GAP_C; ctx.lineWidth = 2.4; ctx.globalAlpha = 1; }
-                else { ctx.strokeStyle = side === 'buy' ? BUY_C : SELL_C; ctx.lineWidth = 1; ctx.globalAlpha = 0.3; }
-                ctx.beginPath(); ctx.moveTo(x1,yy); ctx.lineTo(x2,yy); ctx.stroke();
-                ctx.globalAlpha = 1;
+              var yy = Y(l.price), segs = "";
+              function lineStyle(status, side){
+                if (status === "gap") return { stroke:GAP_COLOR, sw:2.4, opacity:1 };
+                var color = side === "buy" ? BUY_COLOR : SELL_COLOR;
+                if (status === "position") return { stroke:color, sw:1.6, opacity:0.95 };
+                if (status === "unarmed") return { stroke:color, sw:1, opacity:0.07 };
+                return { stroke:color, sw:1, opacity:0.3 };
               }
-              if (buyDraw && sellDraw && l.buy && l.sell){ seg('buy', l.buy, PLOT_L, midX); seg('sell', l.sell, midX, PLOT_R); }
-              else if (buyDraw && l.buy){ seg('buy', l.buy, PLOT_L, PLOT_R); }
-              else if (sellDraw && l.sell){ seg('sell', l.sell, PLOT_L, PLOT_R); }
-              var isGap = (showBuy && l.buy === 'gap') || (showSell && l.sell === 'gap');
+              function drawSeg(side, status, x1, x2){
+                if (status === "position" || status === "unarmed") return;
+                var st = lineStyle(status, side);
+                segs += '<line x1="'+x1+'" x2="'+x2+'" y1="'+yy+'" y2="'+yy+'" stroke="'+st.stroke+'" stroke-width="'+st.sw+'" opacity="'+st.opacity+'"/>';
+              }
+              var buyDraw  = showBuy  && (l.buy  === "pending" || l.buy  === "gap");
+              var sellDraw = showSell && (l.sell === "pending" || l.sell === "gap");
+              if (buyDraw && sellDraw && l.buy && l.sell){ drawSeg("buy", l.buy, PLOT_L, midX); drawSeg("sell", l.sell, midX, PLOT_R); }
+              else if (buyDraw && l.buy){ drawSeg("buy", l.buy, PLOT_L, PLOT_R); }
+              else if (sellDraw && l.sell){ drawSeg("sell", l.sell, PLOT_L, PLOT_R); }
+              var isGap = (showBuy && l.buy === "gap") || (showSell && l.sell === "gap");
+              s += "<g>" + segs;
               if (isGap){
-                ctx.fillStyle = GAP_C;
-                ctx.beginPath();
-                if (ctx.roundRect) ctx.roundRect(PLOT_R-118, yy-7, 112, 14, 3); else ctx.rect(PLOT_R-118, yy-7, 112, 14);
-                ctx.fill();
-                ctx.fillStyle = '#1a1207'; ctx.font = '700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText('抜け ' + fmt(l.price), PLOT_R-62, yy+3.5);
-                ctx.textAlign = 'left'; ctx.font = MONO;
+                s += '<rect x="'+(PLOT_R-118)+'" y="'+(yy-7)+'" width="112" height="14" rx="3" fill="'+GAP_COLOR+'"/>';
+                s += '<text x="'+(PLOT_R-62)+'" y="'+(yy+3.5)+'" font-size="10.5" font-weight="700" fill="#1a1207" text-anchor="middle" font-family="'+MONO+'">抜け '+fmtPrice(l.price)+'</text>';
               }
+              s += "</g>";
             });
           }
 
-          /* candles */
+          // candles
           vb.forEach(function(b, i){
-            var up = b.c >= b.o, col = up ? BUY_C : SELL_C, cx = XC(i);
-            ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(cx, Y(b.h)); ctx.lineTo(cx, Y(b.l)); ctx.stroke();
-            var top = Y(Math.max(b.o, b.c));
-            ctx.fillRect(cx - bodyW/2, top, bodyW, Math.max(1, Math.abs(Y(b.o) - Y(b.c))));
+            var up = b.close >= b.open, color = up ? BUY_COLOR : SELL_COLOR, cx = XC(i);
+            s += "<g>";
+            s += '<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b.high)+'" y2="'+Y(b.low)+'" stroke="'+color+'" stroke-width="1"/>';
+            s += '<rect x="'+(cx-bodyW/2)+'" y="'+Y(Math.max(b.open,b.close))+'" width="'+bodyW+'" height="'+Math.max(1, Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+color+'"/>';
+            s += "</g>";
           });
 
-          /* moving averages + legend */
+          // moving averages + legend
           if (ui.ma){
-            ctx.lineWidth = 1.2;
-            var defs = [
-              { s: vis.sma200, c:'#e2e8f0', a:0.85 },
-              { s: vis.ema12,  c:'#fbbf24', a:0.9 },
-              { s: vis.ema26,  c:'#4ade80', a:0.9 },
-              { s: vis.ema120, c:'#7dd3fc', a:0.8 }
-            ];
-            defs.forEach(function(d){ ctx.strokeStyle = d.c; ctx.globalAlpha = d.a; drawSeries(ctx, d.s, XC, Y); });
-            ctx.globalAlpha = 1;
-            ctx.font = MONO;
+            s += '<g fill="none" stroke-width="1.2">';
+            s += '<path d="'+seriesPath(vis.sma200,0,XC,Y)+'" stroke="#e2e8f0" opacity="0.85"/>';
+            s += '<path d="'+seriesPath(vis.ema12,0,XC,Y)+'" stroke="#fbbf24" opacity="0.9"/>';
+            s += '<path d="'+seriesPath(vis.ema26,0,XC,Y)+'" stroke="#4ade80" opacity="0.9"/>';
+            s += '<path d="'+seriesPath(vis.ema120,0,XC,Y)+'" stroke="#7dd3fc" opacity="0.8"/>';
+            s += "</g>";
             var lv = [lastVal(vis.sma200), lastVal(vis.ema12), lastVal(vis.ema26), lastVal(vis.ema120)];
-            var labels = ['SMA:200','EMA:12','EMA:26','EMA:120'];
+            var labels = ["SMA:200","EMA:12","EMA:26","EMA:120"];
             var xs = [PLOT_L+2, PLOT_L+168, PLOT_L+316, PLOT_L+464];
-            var cols = ['#e2e8f0','#fbbf24','#4ade80','#7dd3fc'];
+            var cols = ["#e2e8f0","#fbbf24","#4ade80","#7dd3fc"];
+            s += '<g font-size="11" font-family="'+MONO+'">';
             labels.forEach(function(t, i){
-              ctx.fillStyle = cols[i];
-              ctx.fillText(t + (lv[i]!=null ? ' ' + lv[i].toFixed(2) : ''), xs[i], 14);
+              s += '<text x="'+xs[i]+'" y="14" fill="'+cols[i]+'">'+t+(lv[i]!=null ? " "+lv[i].toFixed(2) : "")+'</text>';
             });
+            s += "</g>";
           }
 
-          /* current price line + tag */
-          if (NOW >= lo && NOW <= hi){
-            var ny = Y(NOW);
-            ctx.strokeStyle = NOW_C; ctx.lineWidth = 0.8; ctx.globalAlpha = 0.6;
-            ctx.beginPath(); ctx.moveTo(PLOT_L, ny); ctx.lineTo(PLOT_R, ny); ctx.stroke();
-            ctx.globalAlpha = 0.85; ctx.fillStyle = '#0d1322'; ctx.lineWidth = 0.7;
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(PLOT_R+2, ny-8, AXIS_W-4, 16, 3); else ctx.rect(PLOT_R+2, ny-8, AXIS_W-4, 16);
-            ctx.fill(); ctx.stroke();
-            ctx.globalAlpha = 0.9; ctx.fillStyle = NOW_C; ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textAlign = 'center'; ctx.fillText(fmt(NOW), PLOT_R + AXIS_W/2, ny+3.5);
-            ctx.textAlign = 'left'; ctx.font = MONO; ctx.globalAlpha = 1;
+          // current price line (thin and subdued)
+          if (currentPrice != null && currentPrice >= lo && currentPrice <= hi){
+            var ny = Y(currentPrice);
+            s += "<g>";
+            s += '<line x1="'+PLOT_L+'" x2="'+PLOT_R+'" y1="'+ny+'" y2="'+ny+'" stroke="'+NOW_COLOR+'" stroke-width="0.8" opacity="0.6"/>';
+            s += '<rect x="'+(PLOT_R+2)+'" y="'+(ny-8)+'" width="'+(AXIS_W-4)+'" height="16" rx="3" fill="#0d1322" stroke="'+NOW_COLOR+'" stroke-width="0.7" opacity="0.85"/>';
+            s += '<text x="'+(PLOT_R+AXIS_W/2)+'" y="'+(ny+3.5)+'" font-size="10.5" fill="'+NOW_COLOR+'" opacity="0.9" text-anchor="middle" font-family="'+MONO+'">'+fmtPrice(currentPrice)+'</text>';
+            s += "</g>";
           }
 
-          /* crosshair */
+          // crosshair
           if (ui.hover != null && vb[ui.hover]){
-            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 0.8; ctx.setLineDash([3,3]);
-            ctx.beginPath(); ctx.moveTo(XC(ui.hover), MAIN_TOP); ctx.lineTo(XC(ui.hover), MAIN_BOTTOM); ctx.stroke();
-            ctx.setLineDash([]);
+            s += '<line x1="'+XC(ui.hover)+'" x2="'+XC(ui.hover)+'" y1="'+MAIN_TOP+'" y2="'+MAIN_BOTTOM+'" stroke="#64748b" stroke-width="0.8" stroke-dasharray="3 3"/>';
           }
 
-          /* date axis */
-          ctx.fillStyle = '#8b98b0'; ctx.font = MONO;
-          for (var kk = 0; kk < 5; kk++){
-            var bi = Math.round(((vb.length-1) * kk) / 4), bar = vb[bi];
+          // date axis
+          for (var k=0;k<5;k++){
+            var bi = Math.round(((vb.length-1)*k)/4), bar = vb[bi];
             if (!bar) continue;
-            var parts = bar.date.split('-');
-            ctx.textAlign = kk === 0 ? 'left' : kk === 4 ? 'right' : 'center';
-            ctx.fillText(parts[1] + '/' + parts[2], XC(bi), MAIN_H - 5);
+            var parts = bar.date.split("-");
+            var anchor = k===0 ? "start" : k===4 ? "end" : "middle";
+            s += '<text x="'+XC(bi)+'" y="'+(MAIN_H-5)+'" font-size="11" fill="#8b98b0" text-anchor="'+anchor+'" font-family="'+MONO+'">'+parts[1]+"/"+parts[2]+'</text>';
           }
-          ctx.textAlign = 'left';
+          return s;
         }
 
-        /* ================= MACD panel ================= */
-        var MACD_H = 128, SUB_TOP = 16;
-        function drawMacd(){
-          var vis = visible(), vb = vis.bars;
-          var ctx = fit(macdCv, MACD_H);
-          ctx.clearRect(0,0,W,MACD_H);
-          var bottom = MACD_H - 16, maxAbs = 0.1;
+        var SUB_TOP = 16;
+        function renderMacd(vis){
+          var vb = vis.bars;
+          if (vb.length === 0) return "";
+          var H = 128, bottom = H - 16, maxAbs = 0.1;
           vis.macd.concat(vis.signal, vis.hist).forEach(function(v){ if (v!=null) maxAbs = Math.max(maxAbs, Math.abs(v)); });
-          function Y(v){ return SUB_TOP + ((maxAbs - v)/(2*maxAbs)) * (bottom - SUB_TOP); }
+          function Y(v){ return SUB_TOP + ((maxAbs-v)/(2*maxAbs)) * (bottom-SUB_TOP); }
           var stepX = PLOT_W / vb.length;
           function XC(i){ return PLOT_L + stepX*(i+0.5); }
           var barW = Math.max(1, stepX*0.62);
-          ctx.font = MONO; ctx.fillStyle = '#8b98b0';
-          ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.8;
-          ctx.beginPath(); ctx.moveTo(PLOT_L, Y(0)); ctx.lineTo(PLOT_R, Y(0)); ctx.stroke();
-          ctx.fillText('0.0', PLOT_R+6, Y(0)+3.5);
-          ctx.fillText(maxAbs.toFixed(1), PLOT_R+6, Y(maxAbs)+3.5);
-          ctx.fillText((-maxAbs).toFixed(1), PLOT_R+6, Y(-maxAbs)+3.5);
+          var s = "";
+          s += '<line x1="'+PLOT_L+'" x2="'+PLOT_R+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#334155" stroke-width="0.8"/>';
+          s += '<text x="'+(PLOT_R+6)+'" y="'+(Y(0)+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">0.0</text>';
+          s += '<text x="'+(PLOT_R+6)+'" y="'+(Y(maxAbs)+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">'+maxAbs.toFixed(1)+'</text>';
+          s += '<text x="'+(PLOT_R+6)+'" y="'+(Y(-maxAbs)+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">'+(-maxAbs).toFixed(1)+'</text>';
           vis.hist.forEach(function(v, i){
             if (v == null) return;
-            ctx.fillStyle = v >= 0 ? BUY_C : SELL_C; ctx.globalAlpha = 0.75;
-            ctx.fillRect(XC(i) - barW/2, Y(Math.max(0, v)), barW, Math.abs(Y(v) - Y(0)));
+            s += '<rect x="'+(XC(i)-barW/2)+'" y="'+Y(Math.max(0,v))+'" width="'+barW+'" height="'+Math.abs(Y(v)-Y(0))+'" fill="'+(v>=0?BUY_COLOR:SELL_COLOR)+'" opacity="0.75"/>';
           });
-          ctx.globalAlpha = 1; ctx.lineWidth = 1.3;
-          ctx.strokeStyle = '#4ade80'; drawSeries(ctx, vis.macd, XC, Y);
-          ctx.strokeStyle = NOW_C; drawSeries(ctx, vis.signal, XC, Y);
-          ctx.font = MONO;
+          s += '<path d="'+seriesPath(vis.macd,0,XC,Y)+'" fill="none" stroke="#4ade80" stroke-width="1.3"/>';
+          s += '<path d="'+seriesPath(vis.signal,0,XC,Y)+'" fill="none" stroke="'+NOW_COLOR+'" stroke-width="1.3"/>';
           var lm = lastVal(vis.macd), ls = lastVal(vis.signal);
-          ctx.fillStyle = '#4ade80'; ctx.fillText('MACD:12,26' + (lm!=null ? ' ' + lm.toFixed(2) : ''), PLOT_L+2, 11);
-          ctx.fillStyle = NOW_C; ctx.fillText('SIGNAL:9' + (ls!=null ? ' ' + ls.toFixed(2) : ''), PLOT_L+190, 11);
+          s += '<g font-size="11" font-family="'+MONO+'">';
+          s += '<text x="'+(PLOT_L+2)+'" y="11" fill="#4ade80">MACD:12,26'+(lm!=null ? " "+lm.toFixed(2) : "")+'</text>';
+          s += '<text x="'+(PLOT_L+190)+'" y="11" fill="'+NOW_COLOR+'">SIGNAL:9'+(ls!=null ? " "+ls.toFixed(2) : "")+'</text>';
+          s += "</g>";
+          return s;
         }
 
-        /* ================= RSI panel ================= */
-        var RSI_H = 104;
-        function drawRsi(){
-          var vis = visible(), vb = vis.bars;
-          var ctx = fit(rsiCv, RSI_H);
-          ctx.clearRect(0,0,W,RSI_H);
-          var bottom = RSI_H - 8;
-          function Y(v){ return SUB_TOP + ((100 - v)/100) * (bottom - SUB_TOP); }
+        function renderRsi(vis){
+          var vb = vis.bars;
+          if (vb.length === 0) return "";
+          var H = 104, bottom = H - 8;
+          function Y(v){ return SUB_TOP + ((100-v)/100) * (bottom-SUB_TOP); }
           var stepX = PLOT_W / vb.length;
           function XC(i){ return PLOT_L + stepX*(i+0.5); }
-          ctx.font = MONO;
+          var s = "";
           [70,30].forEach(function(g){
-            ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.8; ctx.setLineDash([4,4]);
-            ctx.beginPath(); ctx.moveTo(PLOT_L, Y(g)); ctx.lineTo(PLOT_R, Y(g)); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#8b98b0'; ctx.fillText(String(g), PLOT_R+6, Y(g)+3.5);
+            s += '<line x1="'+PLOT_L+'" x2="'+PLOT_R+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="#334155" stroke-width="0.8" stroke-dasharray="4 4"/>';
+            s += '<text x="'+(PLOT_R+6)+'" y="'+(Y(g)+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">'+g+'</text>';
           });
-          ctx.fillStyle = '#8b98b0'; ctx.fillText('100', PLOT_R+6, Y(100)+3.5);
-          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.3;
-          drawSeries(ctx, vis.rsi, XC, Y);
+          s += '<text x="'+(PLOT_R+6)+'" y="'+(Y(100)+3.5)+'" font-size="11" fill="#8b98b0" font-family="'+MONO+'">100</text>';
+          s += '<path d="'+seriesPath(vis.rsi,0,XC,Y)+'" fill="none" stroke="#22d3ee" stroke-width="1.3"/>';
           var lr = lastVal(vis.rsi);
-          ctx.fillStyle = '#22d3ee'; ctx.font = MONO;
-          ctx.fillText('RSI:14' + (lr!=null ? ' ' + lr.toFixed(1) : ''), PLOT_L+2, 11);
+          s += '<text x="'+(PLOT_L+2)+'" y="11" font-size="11" fill="#22d3ee" font-family="'+MONO+'">RSI:14'+(lr!=null ? " "+lr.toFixed(1) : "")+'</text>';
+          return s;
         }
 
-        function drawAll(){ drawMain(); drawMacd(); drawRsi(); }
+        /* ---------------- App.tsx ---------------- */
+        var closes = bars.map(function(b){ return b.close; });
+        var IND = {
+          sma200: sma(closes,200),
+          ema12: ema(closes,12),
+          ema26: ema(closes,26),
+          ema120: ema(closes,120),
+          macd: macdCalc(closes),
+          rsi: rsiCalc(closes,14)
+        };
+        var GRID_LINES = buildGridLines(STATE);
+        var TP_LINES = buildTpLines(STATE);
+        var buyGaps  = GRID_LINES.filter(function(l){ return l.buy === "gap"; });
+        var sellGaps = GRID_LINES.filter(function(l){ return l.sell === "gap"; });
 
-        /* ================= readout + legend ================= */
-        var readoutEl = document.getElementById('readout');
-        var legendEl = document.getElementById('legendInline');
-        function setReadout(bar){
-          if (!bar){ readoutEl.textContent = ' '; return; }
+        var lastBar = bars[bars.length-1], prevBar = bars[bars.length-2];
+        var currentPrice = LATEST_PRICE;
+        var dayChange = currentPrice != null && prevBar ? currentPrice - prevBar.close : null;
+
+        var ui = { range:126, side:"both", grid:true, tp:true, ma:true, hover:null, hoverBar:null };
+
+        function fmtDateTime(iso){
+          if (!iso) return "—";
+          return new Intl.DateTimeFormat("ja-JP", {
+            timeZone:"Asia/Tokyo", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"
+          }).format(new Date(iso));
+        }
+        function visible(){
+          var start = Math.max(0, bars.length - ui.range);
+          function sl(arr){ return arr.slice(start); }
+          return {
+            bars: bars.slice(start),
+            sma200: sl(IND.sma200), ema12: sl(IND.ema12), ema26: sl(IND.ema26), ema120: sl(IND.ema120),
+            macd: sl(IND.macd.macd), signal: sl(IND.macd.signal), hist: sl(IND.macd.hist),
+            rsi: sl(IND.rsi)
+          };
+        }
+
+        var priceEl = document.getElementById("priceEl");
+        var gapEl = document.getElementById("gapBar");
+        var readoutEl = document.getElementById("readout");
+        var legendEl = document.getElementById("legendInline");
+        var posEl = document.getElementById("posGrid");
+        var mainSvg = document.getElementById("mainChart");
+        var macdSvg = document.getElementById("macdChart");
+        var rsiSvg = document.getElementById("rsiChart");
+
+        function renderHeader(){
+          var s = fmtPrice(currentPrice);
+          if (dayChange != null){
+            s += '<span class="chg" style="color:'+(dayChange>=0?BUY_COLOR:SELL_COLOR)+'">'+(dayChange>=0?"+":"")+dayChange.toFixed(2)+'</span>';
+          }
+          priceEl.innerHTML = s;
+        }
+        function renderGap(){
+          var total = buyGaps.length + sellGaps.length;
+          gapEl.classList.toggle("has-gap", total > 0);
+          var s = "";
+          if (total > 0){
+            s += '<h2>抜け '+total+'件 — 建玉も未約定もないライン</h2>';
+            s += '<div class="gap-list">';
+            if (buyGaps.length > 0)  s += '<p><span style="color:'+BUY_COLOR+'">買い：</span>'+buyGaps.map(function(l){ return fmtPrice(l.price); }).join(" ／ ")+'</p>';
+            if (sellGaps.length > 0) s += '<p><span style="color:'+SELL_COLOR+'">売り：</span>'+sellGaps.map(function(l){ return fmtPrice(l.price); }).join(" ／ ")+'</p>';
+            s += "</div>";
+          } else {
+            s += '<h2 class="none">抜けなし — 全ラインに建玉または未約定があります</h2>';
+          }
+          s += '<p class="counts">買い建玉 '+STATE.buyPositions.length+'本／売り建玉 '+STATE.sellPositions.length+'本／買い未約定 '+STATE.buyPending.length+'本／売り未約定 '+STATE.sellPending.length+'本 ・ 状態は '+fmtDateTime(STATE.updatedAt)+' 時点'+(STATE.note ? "（"+esc(STATE.note)+"）" : "")+'</p>';
+          gapEl.innerHTML = s;
+        }
+        function renderLegend(){
+          var s = "";
+          if (ui.side !== "sell") s += '<span style="color:'+BUY_COLOR+'">―</span> 買い未約定 ';
+          if (ui.side !== "buy")  s += '<span style="color:'+SELL_COLOR+'">―</span> 売り未約定 ';
+          s += '<span style="color:'+GAP_COLOR+'">―</span> 抜け ';
+          s += '<span style="color:'+NOW_COLOR+'">―</span> 現在値';
+          legendEl.innerHTML = s;
+        }
+        function renderReadout(){
+          var bar = ui.hoverBar || lastBar;
+          if (!bar){ readoutEl.textContent = " "; return; }
           readoutEl.innerHTML =
-            '<span class="d">' + bar.date + '</span>　O: ' + fmt(bar.o) +
-            '　<span style="color:' + BUY_C + '">H: ' + fmt(bar.h) + '</span>' +
-            '　<span style="color:' + SELL_C + '">L: ' + fmt(bar.l) + '</span>' +
-            '　C: ' + fmt(bar.c);
+            '<span class="d">'+bar.date+'</span>　O: '+fmtPrice(bar.open)+
+            '　<span style="color:'+BUY_COLOR+'">H: '+fmtPrice(bar.high)+'</span>'+
+            '　<span style="color:'+SELL_COLOR+'">L: '+fmtPrice(bar.low)+'</span>'+
+            '　C: '+fmtPrice(bar.close);
         }
-        function setLegend(){
-          var parts = [];
-          if (ui.side !== 'sell') parts.push('<span style="color:' + BUY_C + '">―</span> 買い未約定');
-          if (ui.side !== 'buy') parts.push('<span style="color:' + SELL_C + '">―</span> 売り未約定');
-          parts.push('<span style="color:' + GAP_C + '">―</span> 抜け');
-          parts.push('<span style="color:' + NOW_C + '">―</span> 現在値');
-          legendEl.innerHTML = parts.join(' ');
+        function positionList(title, color, positions, tpSign){
+          var sorted = positions.slice().sort(function(a,b){ return a.entry - b.entry; });
+          var s = '<div class="pos-card"><h3 style="color:'+color+'">'+title+'（'+positions.length+'本）</h3>';
+          if (sorted.length === 0){
+            s += '<p class="pos-empty">なし</p>';
+          } else {
+            s += '<table class="pos"><thead><tr><th>建値</th><th>TP決済</th><th>備考</th></tr></thead><tbody>';
+            sorted.forEach(function(p){
+              var note = p.note || "";
+              var displayNote = (p.line == null && note.indexOf("グリッド外") === -1)
+                ? (note ? note + "（グリッド外）" : "グリッド外")
+                : note;
+              s += '<tr><td class="entry">'+fmtPrice(p.entry)+'</td><td>'+fmtPrice(p.entry + tpSign*TP_DISTANCE)+'</td><td class="note">'+esc(displayNote)+'</td></tr>';
+            });
+            s += "</tbody></table>";
+          }
+          return s + "</div>";
         }
+        function renderPositions(){
+          posEl.innerHTML =
+            positionList("買い建玉", BUY_COLOR, STATE.buyPositions, 1) +
+            positionList("売り建玉", SELL_COLOR, STATE.sellPositions, -1);
+        }
+        function renderCharts(){
+          var vis = visible();
+          mainSvg.innerHTML = renderMain(vis, GRID_LINES, TP_LINES, currentPrice);
+          macdSvg.innerHTML = renderMacd(vis);
+          rsiSvg.innerHTML = renderRsi(vis);
+        }
+        function renderAll(){ renderHeader(); renderGap(); renderLegend(); renderReadout(); renderPositions(); renderCharts(); }
 
-        /* ================= controls ================= */
+        /* controls */
         function segWire(attr, fn){
-          var btns = document.querySelectorAll('[data-' + attr + ']');
+          var btns = document.querySelectorAll("[data-" + attr + "]");
           btns.forEach(function(b){
-            b.addEventListener('click', function(){
-              btns.forEach(function(x){ x.classList.remove('on'); x.setAttribute('aria-pressed','false'); });
-              b.classList.add('on'); b.setAttribute('aria-pressed','true');
-              fn(b.getAttribute('data-' + attr));
-              drawAll();
+            b.addEventListener("click", function(){
+              btns.forEach(function(x){ x.classList.remove("on"); x.setAttribute("aria-pressed","false"); });
+              b.classList.add("on"); b.setAttribute("aria-pressed","true");
+              fn(b.getAttribute("data-" + attr));
+              renderCharts();
             });
           });
         }
-        segWire('range', function(v){ ui.range = parseInt(v, 10); ui.hover = null; setReadout(bars[bars.length-1]); });
-        segWire('side', function(v){ ui.side = v; setLegend(); });
-        document.querySelectorAll('.tgl').forEach(function(b){
-          b.addEventListener('click', function(){
-            var on = b.getAttribute('aria-checked') !== 'true';
-            b.setAttribute('aria-checked', String(on));
-            b.classList.toggle('off', !on);
-            ui[b.getAttribute('data-t')] = on;
-            drawAll();
+        segWire("range", function(v){ ui.range = parseInt(v, 10); });
+        segWire("side", function(v){ ui.side = v; renderLegend(); });
+        document.querySelectorAll(".tgl").forEach(function(b){
+          b.addEventListener("click", function(){
+            var on = b.getAttribute("aria-checked") !== "true";
+            b.setAttribute("aria-checked", String(on));
+            b.classList.toggle("off", !on);
+            ui[b.getAttribute("data-t")] = on;
+            renderCharts();
           });
         });
 
-        /* hover: crosshair + OHLC readout */
-        mainCv.addEventListener('pointermove', function(ev){
-          var vis = visible(), r = mainCv.getBoundingClientRect();
-          var x = ((ev.clientX - r.left) / r.width) * W;
-          var stepX = PLOT_W / vis.bars.length;
-          var idx = Math.floor((x - PLOT_L) / stepX);
-          if (idx >= 0 && idx < vis.bars.length){
-            if (ui.hover !== idx){ ui.hover = idx; setReadout(vis.bars[idx]); drawMain(); }
-          } else if (ui.hover != null){ ui.hover = null; setReadout(bars[bars.length-1]); drawMain(); }
-        });
-        mainCv.addEventListener('pointerleave', function(){
-          ui.hover = null; setReadout(bars[bars.length-1]); drawMain();
+        /* hover: crosshair + OHLC readout（useHover の移植） */
+        function indexAt(ev){
+          var vis = visible(), count = vis.bars.length;
+          if (count === 0) return null;
+          var rect = mainSvg.getBoundingClientRect();
+          var x = ((ev.clientX - rect.left) / rect.width) * W;
+          var step = PLOT_W / count;
+          var idx = Math.floor((x - PLOT_L) / step);
+          return (idx >= 0 && idx < count) ? idx : null;
+        }
+        function handleMove(ev){
+          var vis = visible();
+          var idx = indexAt(ev);
+          var bar = idx != null ? (vis.bars[idx] || null) : null;
+          if (idx !== ui.hover || bar !== ui.hoverBar){
+            ui.hover = idx; ui.hoverBar = bar;
+            renderReadout();
+            mainSvg.innerHTML = renderMain(vis, GRID_LINES, TP_LINES, currentPrice);
+          }
+        }
+        mainSvg.addEventListener("pointermove", handleMove);
+        mainSvg.addEventListener("pointerdown", handleMove);
+        mainSvg.addEventListener("pointerleave", function(){
+          ui.hover = null; ui.hoverBar = null;
+          renderReadout();
+          mainSvg.innerHTML = renderMain(visible(), GRID_LINES, TP_LINES, currentPrice);
         });
 
-        setReadout(bars[bars.length-1]);
-        setLegend();
-        if ('ResizeObserver' in window){
-          var ro = new ResizeObserver(drawAll);
-          ro.observe(mainCv); ro.observe(macdCv); ro.observe(rsiCv);
-        }
-        window.addEventListener('resize', drawAll);
-        drawAll();
+        renderAll();
       })();
     </script>
   </body>
